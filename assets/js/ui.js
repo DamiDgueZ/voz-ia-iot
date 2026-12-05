@@ -55,6 +55,7 @@ export class UIManager {
         if (!this.els.estadoSistema) return;
         const estilos = {
             DESARMADO: 'bg-secondary text-light',
+            ARMADO: 'bg-success text-light',
             GRABANDO: 'bg-warning text-dark',
             INTERPRETANDO: 'bg-info text-dark',
             PROPUESTA: 'bg-primary text-light',

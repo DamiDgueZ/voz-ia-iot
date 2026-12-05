@@ -18,7 +18,7 @@ export class CommandController {
         this.onStopDirect = onStopDirect || (async () => {});
         this.onLog = onLog || (() => {});
 
-        this.state = 'DESARMADO'; // DESARMADO | GRABANDO | INTERPRETANDO | PROPUESTA | CONFIRMADO | ERROR
+        this.state = 'DESARMADO'; // DESARMADO | ARMADO | GRABANDO | INTERPRETANDO | PROPUESTA | CONFIRMADO | ERROR
         this.localMode = true;
         this.armed = false;
         this.pendingProposal = null;
@@ -74,7 +74,7 @@ export class CommandController {
             return false;
         }
         this.armed = true;
-        this._transition('DESARMADO');
+        this._transition(this.pendingProposal ? this.state : 'ARMADO');
         this.onLog('Sistema ARMADO para confirmar propuestas de comando.', 'ok');
         return true;
     }
@@ -103,7 +103,7 @@ export class CommandController {
         this.pendingProposal = null;
         this.onProposalChange(null);
         if (!this.sending && this.state === 'PROPUESTA') {
-            this._transition('DESARMADO');
+            this._transition(this.armed ? 'ARMADO' : 'DESARMADO');
         }
         if (mensaje) {
             this.onLog(mensaje, 'info');
@@ -206,7 +206,7 @@ export class CommandController {
         if (!res.ok) {
             this.pendingProposal = null;
             this.onProposalChange(res.normalized || null);
-            this._transition('DESARMADO');
+            this._transition(this.armed ? 'ARMADO' : 'DESARMADO');
             this.onLog(`Propuesta rechazada: ${res.reason}`, 'warn');
             return { accepted: false, reason: res.reason };
         }
@@ -230,7 +230,7 @@ export class CommandController {
             this.onLog('Modo Local activo: propuesta simulada localmente, no enviada a AWS.', 'warn');
             this.pendingProposal = null;
             this.onProposalChange(null);
-            this._transition('DESARMADO');
+            this._transition(this.armed ? 'ARMADO' : 'DESARMADO');
             return false;
         }
         if (!this.armed) {
