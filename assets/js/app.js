@@ -184,7 +184,8 @@ async function procesarResultadoIA(promiseResultado) {
 
     try {
         const { proposal, latencyMs } = await promiseResultado;
-        ui.setMetricas({ latenciaMs });
+        const lat = typeof latencyMs === 'number' ? latencyMs : null;
+        ui.setMetricas({ latenciaMs: lat });
         ui.setServiceBadge('ia', 'OK', 'success');
 
         const validacion = controller.receiveProposal(proposal);
@@ -199,7 +200,7 @@ async function procesarResultadoIA(promiseResultado) {
             ui.setMensajeValidacion(validacion.reason, 'danger');
         }
     } catch (err) {
-        ui.setMetricas({ latenciaMs: err.latencyMs ?? null });
+        ui.setMetricas({ latenciaMs: err?.latencyMs ?? null });
         if (err.status === 429) {
             ui.setServiceBadge('ia', 'Cuota 429', 'warning');
             ui.setMensajeValidacion('Cuota gratuita de IA agotada (HTTP 429). No se activan pagos.', 'warning');
