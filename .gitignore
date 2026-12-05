@@ -1,7 +1,0 @@
-.env
-backend/.env
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.DS_Store
