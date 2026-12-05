@@ -7,20 +7,33 @@ import { ApiClient } from './api-client.js';
 import { WsClient } from './ws-client.js';
 
 const ui = new UIManager();
-let vehicleId = IA_CONFIG.DEFAULT_VEHICLE_ID;
+const params = new URLSearchParams(window.location.search);
+let vehicleId = parseInt(params.get('id'), 10) || IA_CONFIG.DEFAULT_VEHICLE_ID;
 let catalogoActivo = { ...IA_CONFIG.CATALOGO_COMANDOS };
 let initialized = false;
+
+function getAuthHeadersSafe() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('iot_token');
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
+}
 
 const apiClient = new ApiClient({
     baseUrl: IA_CONFIG.API_BASE_URL,
     timeoutMs: IA_CONFIG.REQUEST_TIMEOUT_MS,
-    getAuthHeaders: () => (typeof window.getAuthHeaders === 'function' ? window.getAuthHeaders() : { 'Content-Type': 'application/json' })
+    getAuthHeaders: getAuthHeadersSafe
 });
 
 const aiClient = new AIClient({
     baseUrl: IA_CONFIG.AI_SERVICE_URL,
     timeoutMs: IA_CONFIG.REQUEST_TIMEOUT_MS,
-    getAuthHeaders: () => (typeof window.getAuthHeaders === 'function' ? window.getAuthHeaders() : {})
+    getAuthHeaders: () => {
+        const token = localStorage.getItem('iot_token');
+        return token ? { Authorization: `Bearer ${token}` } : {};
+    }
 });
 
 const controller = new CommandController({
@@ -36,14 +49,10 @@ const controller = new CommandController({
         ui.mostrarPropuesta(propuesta, puedeConfirmar);
     },
     onExecuteCommand: async (cmd) => {
-        const origen = typeof window.esModoExhibicionInvitado === 'function' && window.esModoExhibicionInvitado()
-            ? 'Voz IA Invitado REST'
-            : 'Voz IA Web REST';
-
         ui.setMetricas({ httpTexto: 'Enviando...' });
         const res = await apiClient.enviarComando(vehicleId, {
             idComando: cmd.id_comando,
-            origen
+            origen: 'Voz IA Web REST'
         });
         ui.setMetricas({ httpTexto: `HTTP ${res.status} (${Math.round(res.latencyMs)} ms)` });
         ui.setServiceBadge('api', 'OK', 'success');
@@ -318,10 +327,9 @@ function bindEvents() {
     });
 }
 
-async function initApp(idVeh) {
+async function initApp() {
     if (initialized) return;
     initialized = true;
-    vehicleId = parseInt(idVeh, 10) || IA_CONFIG.DEFAULT_VEHICLE_ID;
 
     ui.setVehiculo(vehicleId);
     ui.setModoLocal(controller.localMode);
@@ -332,20 +340,10 @@ async function initApp(idVeh) {
     ui.limpiarPropuesta();
     bindEvents();
 
-    ui.log(`Módulo IA por Voz inicializado para vehículo #${vehicleId} (inicia DESARMADO, hardware desconectado).`, 'info');
+    ui.log(`Módulo Voz IA inicializado para vehículo #${vehicleId} (inicia DESARMADO, hardware desconectado).`, 'info');
     await cargarCatalogoReal(vehicleId);
     await verificarServiciosIniciales(vehicleId);
     wsClient.connect(vehicleId);
 }
 
-window.addEventListener('vehiculoAutorizadoListo', (ev) => {
-    initApp(ev.detail?.idVehiculo || window.VEHICULO_ID_AUTORIZADO || IA_CONFIG.DEFAULT_VEHICLE_ID);
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-        if (!initialized && window.VEHICULO_ID_AUTORIZADO) {
-            initApp(window.VEHICULO_ID_AUTORIZADO);
-        }
-    }, 350);
-});
+document.addEventListener('DOMContentLoaded', initApp);

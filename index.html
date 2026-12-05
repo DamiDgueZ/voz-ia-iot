@@ -4,108 +4,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IA por Voz IoT | Excavadora</title>
+    <title>Voz IA IoT | Control por Voz Excavadora</title>
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/styles.css">
-
-    <!-- GUARDIA DE SEGURIDAD INSTANTÁNEA -->
-    <script>
-        (function () {
-            const usuarioStr = localStorage.getItem('iot_usuario');
-            const token = localStorage.getItem('iot_token');
-            let usuario = null;
-            try {
-                usuario = usuarioStr ? JSON.parse(usuarioStr) : null;
-            } catch (e) {
-                usuario = null;
-            }
-
-            if (!usuario || (!token && usuario.rol !== 'invitado')) {
-                window.location.replace('login.html');
-            }
-        })();
-    </script>
 </head>
 
 <body class="p-0 d-flex flex-column min-vh-100">
-    <!-- Navbar Unificada -->
-    <nav class="navbar navbar-expand-xl navbar-dark bg-dark px-4 shadow-lg border-bottom border-secondary flex-shrink-0"
+    <!-- Navbar Independiente de Voz IA -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 shadow-lg border-bottom border-secondary flex-shrink-0"
         style="background: rgba(10,12,16,0.95) !important;">
-        <span class="navbar-brand mb-0 h1 fw-bold me-4"><i class="fas fa-gamepad text-warning me-2"></i>Plataforma IoT</span>
+        <span class="navbar-brand mb-0 h1 fw-bold me-4">
+            <i class="fas fa-microphone-lines text-warning me-2"></i>Voz IA IoT
+        </span>
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPlataforma"
-            aria-controls="navbarPlataforma" aria-expanded="false" aria-label="Alternar navegación">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarVozIA"
+            aria-controls="navbarVozIA" aria-expanded="false" aria-label="Alternar navegación">
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="collapse navbar-collapse" id="navbarPlataforma">
-            <ul class="navbar-nav me-auto gap-xl-3 my-2 my-xl-0">
-                <li class="nav-item" id="nav-item-mis-vehiculos" style="display: none;">
-                    <a class="nav-link text-secondary" href="mis-vehiculos.html"><i class="fas fa-truck-moving me-1"></i>
-                        Mis Vehículos</a>
-                </li>
-                <li class="nav-item" id="nav-item-control">
-                    <a class="nav-link text-secondary" id="nav-link-control" href="index.html"><i
-                            class="fas fa-sliders-h me-1"></i> Control</a>
-                </li>
-                <li class="nav-item" id="nav-item-vision-pc" style="display: none;">
-                    <a class="nav-link text-secondary" id="nav-link-vision-pc" href="visionxpc.html"><i
-                            class="fas fa-video me-1"></i> Visión por PC</a>
-                </li>
-                <li class="nav-item" id="nav-item-sensores-iot" style="display: none;">
-                    <a class="nav-link text-secondary" id="nav-link-sensores-iot" href="sensoresiot.html"><i
-                            class="fas fa-compass me-1"></i> Sensores IoT</a>
-                </li>
-                <li class="nav-item" id="nav-item-ia-voz">
-                    <a class="nav-link text-warning active" id="nav-link-ia-voz" href="ia-iot.html"><i
-                            class="fas fa-microphone-lines me-1"></i> IA por Voz</a>
-                </li>
-                <li class="nav-item" id="nav-item-monitoreo">
-                    <a class="nav-link text-secondary" id="nav-link-monitoreo" href="monitoreo.html"><i
-                            class="fas fa-chart-line me-1"></i> Monitoreo</a>
-                </li>
-                <li class="nav-item" id="nav-item-mis-demos" style="display: none;">
-                    <a class="nav-link text-secondary" id="nav-link-mis-demos" href="crear-demo.html"><i
-                            class="fas fa-list-check me-1"></i> Mis Demos</a>
-                </li>
-                <li class="nav-item" id="nav-item-admin" style="display: none;">
-                    <a class="nav-link text-secondary" href="admin.html"><i class="fas fa-cogs me-1"></i> Administración</a>
+        <div class="collapse navbar-collapse" id="navbarVozIA">
+            <ul class="navbar-nav me-auto gap-lg-2 my-2 my-lg-0 small">
+                <li class="nav-item">
+                    <span class="nav-link text-warning active">
+                        <i class="fas fa-wave-square me-1"></i>Control por Voz (Simulación)
+                    </span>
                 </li>
             </ul>
 
-            <div class="d-flex gap-2 mt-2 mt-xl-0 align-items-center flex-wrap">
+            <div class="d-flex gap-2 mt-2 mt-lg-0 align-items-center flex-wrap">
                 <span id="badge-ia" class="badge bg-secondary p-2 shadow-sm"><i class="fas fa-robot me-1"></i>IA: Sin verificar</span>
                 <span id="badge-wss" class="badge bg-danger p-2 shadow-sm"><i class="fas fa-plug me-1"></i>WSS: Desconectado</span>
                 <span id="badge-api" class="badge bg-secondary p-2 shadow-sm"><i class="fas fa-server me-1"></i>API: Sin verificar</span>
                 <span id="badge-rds" class="badge bg-secondary p-2 shadow-sm"><i class="fas fa-database me-1"></i>RDS: Sin verificar</span>
-
-                <!-- Perfil de Usuario y Logout -->
-                <div class="dropdown ms-xl-2">
-                    <button
-                        class="btn btn-outline-secondary dropdown-toggle btn-sm text-light d-flex align-items-center gap-2"
-                        type="button" data-bs-toggle="dropdown">
-                        <i class="fas fa-user-circle text-warning fa-lg"></i>
-                        <span id="user-display-name" class="small fw-bold">Usuario</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
-                        <li>
-                            <h6 id="user-display-rol" class="dropdown-header text-uppercase text-info small">Rol: --</h6>
-                        </li>
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li><button class="dropdown-item text-danger small" onclick="cerrarSesion()"><i
-                                    class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión</button></li>
-                    </ul>
-                </div>
             </div>
         </div>
     </nav>
 
     <!-- Contenedor Principal -->
-    <main id="contenido-protegido" class="container-fluid max-w-1400 px-3 px-md-4 flex-grow-1 my-3 d-none">
+    <main id="contenido-protegido" class="container-fluid max-w-1400 px-3 px-md-4 flex-grow-1 my-3">
         <!-- Encabezado y Controles de Seguridad / Modo -->
         <div class="glass-panel p-3 p-md-4 mb-3 shadow-lg">
             <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
@@ -121,7 +59,7 @@
                     </div>
                     <p class="text-secondary small mb-0">
                         <i class="fas fa-shield-halved text-info me-1"></i>
-                        Aviso: El audio capturado se envía al proveedor de IA seleccionado a través del servicio auxiliar para interpretar la intención; cada propuesta requiere tu confirmación explícita. Hardware desconectado.
+                        Aviso: El audio capturado se envía al proveedor de IA seleccionado para interpretar la intención; cada propuesta requiere confirmación explícita. Hardware desconectado.
                     </p>
                 </div>
 
@@ -292,52 +230,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="assets/js/auth.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", async () => {
-            const { usuario } = obtenerSesionActual();
-            if (!usuario) return;
-
-            document.getElementById('user-display-name').textContent = usuario.nombre;
-            document.getElementById('user-display-rol').textContent = `Rol: ${usuario.rol}`;
-
-            if (usuario.rol === 'administrador') {
-                ['nav-item-admin', 'nav-item-vision-pc', 'nav-item-sensores-iot'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.style.display = 'block';
-                });
-            } else if (usuario.rol === 'usuario') {
-                ['nav-item-mis-vehiculos', 'nav-item-mis-demos', 'nav-item-vision-pc', 'nav-item-sensores-iot'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.style.display = 'block';
-                });
-            }
-
-            const params = new URLSearchParams(window.location.search);
-            const idAutorizado = await obtenerVehiculoAutorizado(params.get('id'), 1);
-            if (!idAutorizado) return;
-
-            window.VEHICULO_ID_AUTORIZADO = idAutorizado;
-
-            const enlaces = {
-                'nav-link-control': `index.html?id=${idAutorizado}`,
-                'nav-link-vision-pc': `visionxpc.html?id=${idAutorizado}`,
-                'nav-link-sensores-iot': `sensoresiot.html?id=${idAutorizado}`,
-                'nav-link-ia-voz': `ia-iot.html?id=${idAutorizado}`,
-                'nav-link-monitoreo': `monitoreo.html?id=${idAutorizado}`,
-                'nav-link-mis-demos': `crear-demo.html?id=${idAutorizado}`
-            };
-            Object.entries(enlaces).forEach(([id, href]) => {
-                const el = document.getElementById(id);
-                if (el) el.href = href;
-            });
-
-            const contenedor = document.getElementById('contenido-protegido');
-            if (contenedor) contenedor.classList.remove('d-none');
-
-            window.dispatchEvent(new CustomEvent('vehiculoAutorizadoListo', { detail: { idVehiculo: idAutorizado } }));
-        });
-    </script>
     <script type="module" src="assets/js/app.js"></script>
 </body>
 
