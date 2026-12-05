@@ -1,0 +1,47 @@
+body {
+    background-color: #090b10;
+    color: #f8f9fa;
+    overflow-x: hidden;
+}
+
+.max-w-1400 {
+    max-width: 1400px;
+}
+
+.glass-panel {
+    background: rgba(20, 24, 33, 0.88);
+    backdrop-filter: blur(14px);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.waveform-box canvas {
+    width: 100%;
+    height: 90px;
+    display: block;
+}
+
+.json-box {
+    max-height: 150px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.console-box {
+    height: 165px;
+    overflow-y: auto;
+    line-height: 1.45;
+}
+
+.console-line {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 2px 0;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 3px solid #ffc107 !important;
+    outline-offset: 2px;
+}
