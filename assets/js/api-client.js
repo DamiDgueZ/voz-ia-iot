@@ -13,6 +13,7 @@ export class ApiClient {
         try {
             const headers = {
                 ...this.getAuthHeaders(),
+                'ngrok-skip-browser-warning': 'true',
                 ...extraHeaders
             };
             if (method.toUpperCase() === 'GET') {

@@ -7,7 +7,9 @@ export class AIClient {
 
     _headersSinContentType() {
         const raw = this.getAuthHeaders() || {};
-        const limpios = {};
+        const limpios = {
+            'ngrok-skip-browser-warning': 'true'
+        };
         Object.entries(raw).forEach(([k, v]) => {
             if (k.toLowerCase() !== 'content-type' && v !== undefined && v !== null) {
                 limpios[k] = v;
@@ -62,7 +64,7 @@ export class AIClient {
                 throw err;
             }
 
-            return { proposal: data, latencyMs };
+            return { proposal: data, latencyMs: latenciaMs };
         } catch (err) {
             const latenciaMs = err.latencyMs ?? (performance.now() - inicio);
             if (err.name === 'AbortError') {
@@ -118,7 +120,7 @@ export class AIClient {
                 throw err;
             }
 
-            return { proposal: data, latencyMs };
+            return { proposal: data, latencyMs: latenciaMs };
         } catch (err) {
             const latenciaMs = err.latencyMs ?? (performance.now() - inicio);
             if (err.name === 'AbortError') {

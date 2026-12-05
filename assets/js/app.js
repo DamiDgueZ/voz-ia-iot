@@ -14,10 +14,12 @@ let initialized = false;
 
 function getAuthHeadersSafe() {
     const headers = { 'Content-Type': 'application/json' };
-    const token = localStorage.getItem('iot_token');
-    if (token) {
-        headers.Authorization = `Bearer ${token}`;
-    }
+    try {
+        const token = localStorage.getItem('iot_token');
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+    } catch (_) {}
     return headers;
 }
 
@@ -31,8 +33,12 @@ const aiClient = new AIClient({
     baseUrl: IA_CONFIG.AI_SERVICE_URL,
     timeoutMs: IA_CONFIG.REQUEST_TIMEOUT_MS,
     getAuthHeaders: () => {
-        const token = localStorage.getItem('iot_token');
-        return token ? { Authorization: `Bearer ${token}` } : {};
+        try {
+            const token = localStorage.getItem('iot_token');
+            return token ? { Authorization: `Bearer ${token}` } : {};
+        } catch (_) {
+            return {};
+        }
     }
 });
 
@@ -184,7 +190,7 @@ async function procesarResultadoIA(promiseResultado) {
 
     try {
         const { proposal, latencyMs } = await promiseResultado;
-        const lat = typeof latencyMs === 'number' ? latencyMs : null;
+        const lat = typeof latencyMs === 'number' && !Number.isNaN(latencyMs) ? latencyMs : null;
         ui.setMetricas({ latenciaMs: lat });
         ui.setServiceBadge('ia', 'OK', 'success');
 
@@ -200,7 +206,8 @@ async function procesarResultadoIA(promiseResultado) {
             ui.setMensajeValidacion(validacion.reason, 'danger');
         }
     } catch (err) {
-        ui.setMetricas({ latenciaMs: err?.latencyMs ?? null });
+        const latErr = typeof err?.latencyMs === 'number' && !Number.isNaN(err.latencyMs) ? err.latencyMs : null;
+        ui.setMetricas({ latenciaMs: latErr });
         if (err.status === 429) {
             ui.setServiceBadge('ia', 'Cuota 429', 'warning');
             ui.setMensajeValidacion('Cuota gratuita de IA agotada (HTTP 429). No se activan pagos.', 'warning');
