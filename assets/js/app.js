@@ -5,6 +5,7 @@ import { AIClient } from './ai-client.js';
 import { CommandController } from './command-controller.js';
 import { ApiClient } from './api-client.js';
 import { WsClient } from './ws-client.js';
+import { WakeWordAssistant } from './wake-word-assistant.js';
 
 const ui = new UIManager();
 const params = new URLSearchParams(window.location.search);
@@ -88,7 +89,7 @@ const audioManager = new AudioManager({
         ui.log(msg, 'warn');
         if (controller.state === 'GRABANDO') {
             controller.clearProposal('');
-            controller._transition('DESARMADO');
+            controller._transition(controller.armed ? 'ARMADO' : 'DESARMADO');
         }
     }
 });
@@ -117,6 +118,48 @@ const wsClient = new WsClient({
     onClose: () => {
         ui.setServiceBadge('wss', 'Desconectado', 'danger');
         controller.disarm('Conexión WSS cerrada; sistema desarmado por seguridad.', { triggerErrorState: true });
+    }
+});
+
+function setAssistantUI(texto, variante = 'secondary', activo = false) {
+    const badge = document.getElementById('badge-asistente-voz');
+    const btn = document.getElementById('btn-toggle-asistente');
+    if (badge) {
+        badge.className = `badge bg-${variante} font-monospace`;
+        badge.textContent = texto;
+    }
+    if (btn) {
+        btn.className = activo
+            ? 'btn btn-sm btn-warning text-dark fw-bold'
+            : 'btn btn-sm btn-outline-warning fw-bold';
+        btn.innerHTML = activo
+            ? '<i class="fas fa-ear-listen me-1"></i>Detener Escucha'
+            : '<i class="fas fa-ear-listen me-1"></i>Activar Escucha';
+    }
+}
+
+const wakeAssistant = new WakeWordAssistant({
+    defaultWakeWord: 'OYE EXCAVADORA',
+    lang: 'es-MX',
+    onHeard: (frase) => {
+        const el = document.getElementById('texto-escuchado-asistente');
+        if (el) el.textContent = frase;
+    },
+    onStatusChange: (texto, variante) => {
+        setAssistantUI(texto, variante, wakeAssistant.listening);
+    },
+    onLog: (msg, nivel) => ui.log(msg, nivel),
+    onCommandPhrase: async (commandText, rawTranscript) => {
+        ui.log(`Asistente "${wakeAssistant.wakeWord}" detectó orden: "${commandText}" (de "${rawTranscript}")`, 'info');
+        await procesarResultadoIA(
+            aiClient.interpretText({
+                text: commandText,
+                provider: getSelectedProvider(),
+                allowedCodes: controller.getAllowedCodes(),
+                vehicleId
+            }),
+            { origen: 'asistente', autoConfirm: true }
+        );
     }
 });
 
@@ -184,8 +227,8 @@ async function verificarServiciosIniciales(idVeh) {
     }
 }
 
-async function procesarResultadoIA(promiseResultado) {
-    controller.onInterpretationStarted();
+async function procesarResultadoIA(promiseResultado, { origen = 'audio', autoConfirm = false } = {}) {
+    controller.onInterpretationStarted(origen);
     ui.setMensajeValidacion('Interpretando instrucción con IA...', 'info');
 
     try {
@@ -196,6 +239,11 @@ async function procesarResultadoIA(promiseResultado) {
 
         const validacion = controller.receiveProposal(proposal);
         if (validacion.accepted) {
+            if (autoConfirm && !controller.localMode && controller.armed) {
+                await controller.confirmPendingProposal();
+                ui.setMensajeValidacion(`Ejecutado por palabra activadora (${proposal.codigo}).`, 'success');
+                return;
+            }
             const msg = controller.localMode
                 ? 'Propuesta válida en Modo Local (desactiva Modo Local y ARMA el sistema para confirmar envío remoto).'
                 : controller.armed
@@ -223,6 +271,10 @@ async function procesarResultadoIA(promiseResultado) {
 
 function bindEvents() {
     document.getElementById('btn-modo-local')?.addEventListener('click', () => {
+        if (audioManager.state !== 'idle') {
+            audioManager.cancelRecording('');
+            ui.setEstadoGrabacion({ grabando: false, texto: 'Inactivo', segundos: 0, maxSegundos: IA_CONFIG.MAX_AUDIO_SECONDS });
+        }
         controller.setLocalMode(!controller.localMode);
         ui.setModoLocal(controller.localMode);
         ui.setArmado(controller.armed, controller.localMode);
@@ -235,8 +287,16 @@ function bindEvents() {
     });
 
     document.getElementById('btn-armar-sistema')?.addEventListener('click', () => {
-        controller.toggleArm();
+        const estadoArmado = controller.toggleArm();
         ui.setArmado(controller.armed, controller.localMode);
+        if (!controller.localMode) {
+            ui.setMensajeValidacion(
+                estadoArmado
+                    ? 'Sistema ARMADO. Ya puedes confirmar propuestas o usar la palabra activadora.'
+                    : 'Sistema DESARMADO.',
+                estadoArmado ? 'success' : 'secondary'
+            );
+        }
     });
 
     document.getElementById('btn-detener-directo')?.addEventListener('click', async () => {
@@ -278,7 +338,8 @@ function bindEvents() {
                 provider: getSelectedProvider(),
                 allowedCodes: controller.getAllowedCodes(),
                 vehicleId
-            })
+            }),
+            { origen: 'audio', autoConfirm: false }
         );
     });
 
@@ -300,8 +361,26 @@ function bindEvents() {
                 provider: getSelectedProvider(),
                 allowedCodes: controller.getAllowedCodes(),
                 vehicleId
-            })
+            }),
+            { origen: 'texto', autoConfirm: false }
         );
+    });
+
+    document.getElementById('input-palabra-activadora')?.addEventListener('change', (ev) => {
+        wakeAssistant.setWakeWord(ev.target.value);
+        ui.log(`Palabra activadora actualizada a: "${wakeAssistant.wakeWord}".`, 'info');
+    });
+
+    document.getElementById('btn-toggle-asistente')?.addEventListener('click', () => {
+        const inputWake = document.getElementById('input-palabra-activadora');
+        if (inputWake?.value) {
+            wakeAssistant.setWakeWord(inputWake.value);
+        }
+        if (wakeAssistant.listening) {
+            wakeAssistant.stop('Escucha de palabra activadora detenida.');
+        } else {
+            wakeAssistant.start();
+        }
     });
 
     document.getElementById('btn-confirmar-propuesta')?.addEventListener('click', async () => {
@@ -324,6 +403,9 @@ function bindEvents() {
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            if (wakeAssistant.listening) {
+                wakeAssistant.stop('Pantalla oculta: asistente de voz detenido por seguridad.');
+            }
             if (audioManager.state !== 'idle') {
                 audioManager.cancelRecording('Pantalla oculta: grabación cancelada por seguridad.');
             }
@@ -346,6 +428,7 @@ async function initApp() {
     ui.setEstadoGrabacion({ grabando: false, texto: 'Inactivo', segundos: 0, maxSegundos: IA_CONFIG.MAX_AUDIO_SECONDS });
     ui.dibujarOnda(null, false);
     ui.limpiarPropuesta();
+    setAssistantUI(wakeAssistant.isSupported() ? 'Inactivo' : 'No soportado', 'secondary', false);
     bindEvents();
 
     ui.log(`Módulo Voz IA inicializado para vehículo #${vehicleId} (inicia DESARMADO, hardware desconectado).`, 'info');
