@@ -22,7 +22,11 @@ export class WsClient {
         this._clearTimer();
         this._closeExisting();
 
-        const url = `${this.wsBaseUrl}/${vehicleId}`;
+        const base = this.wsBaseUrl.endsWith('/ws/vehiculos')
+            ? this.wsBaseUrl
+            : `${this.wsBaseUrl}/ws/vehiculos`;
+        const url = `${base}/${vehicleId}`;
+
         try {
             this.ws = new WebSocket(url);
         } catch (err) {
